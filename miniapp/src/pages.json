@@ -1,0 +1,45 @@
+{
+  "pages": [
+    {
+      "path": "pages/shop/index",
+      "style": {
+        "navigationBarTitleText": "车行展厅"
+      }
+    },
+    {
+      "path": "pages/vehicle/index",
+      "style": {
+        "navigationBarTitleText": "车辆详情"
+      }
+    },
+    {
+      "path": "pages/account/index",
+      "style": {
+        "navigationBarTitleText": "我的"
+      }
+    },
+    {
+      "path": "pages/work/index",
+      "style": {
+        "navigationBarTitleText": "商家工作台"
+      }
+    },
+    {
+      "path": "pages/edit/index",
+      "style": {
+        "navigationBarTitleText": "车源资料"
+      }
+    },
+    {
+      "path": "pages/bookings/index",
+      "style": {
+        "navigationBarTitleText": "看车预约"
+      }
+    }
+  ],
+  "globalStyle": {
+    "navigationBarBackgroundColor": "#15362f",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#f5f5ef"
+  }
+}

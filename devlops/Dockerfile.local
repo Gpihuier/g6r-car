@@ -1,0 +1,12 @@
+FROM node:18.20.8 AS files
+WORKDIR /app
+COPY . .
+RUN mkdir -p runtime/uploads && chown -R 1000:1000 runtime
+
+FROM scratch
+WORKDIR /app
+COPY --from=files /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+COPY --from=files /app /app
+USER 1000:1000
+EXPOSE 8080
+ENTRYPOINT ["/app/car"]

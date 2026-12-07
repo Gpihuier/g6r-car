@@ -1,0 +1,59 @@
+# Go 编译、测试与性能分析产物
+/bin/
+/server
+/server.exe
+/car
+/car.exe
+*.test
+*.test.exe
+*.prof
+*.pprof
+coverage.out
+coverage.html
+
+# Vue、Vite 与 uni-app 构建产物
+node_modules/
+dist/
+.vite/
+coverage/
+*.tsbuildinfo
+
+# 微信开发者工具的本地项目设置与预览产物
+project.private.config.json
+/miniapp/unpackage/
+
+# 运行数据、上传文件和日志
+/runtime/
+/logs/
+/tmp/
+*.log
+
+# 本地环境配置和凭据
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+!.env.*.example
+!.env.*.sample
+!.env.*.template
+/configs/app.yaml
+/configs/app.yml
+/configs/*.local.yaml
+/configs/*.local.yml
+*.key
+*.pem
+*.p12
+*.pfx
+
+# 编辑器与操作系统文件
+.idea/
+.vscode/
+*.iml
+*.swp
+*.swo
+*~
+.DS_Store
+._*
+Thumbs.db
+Desktop.ini

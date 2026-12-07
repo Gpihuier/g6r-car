@@ -1,0 +1,5 @@
+listen: ":8080"
+uploads: runtime/uploads
+web: web/dist
+environment: development
+demo_login: true

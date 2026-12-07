@@ -1,0 +1,4 @@
+services:
+  app:
+    ports:
+      - "${LAN_IP:?请指定 Mac 的局域网 IPv4 地址}:${APP_PORT:-8080}:8080"

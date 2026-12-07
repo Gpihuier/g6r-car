@@ -1,0 +1,39 @@
+name: g6r-car
+services:
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: garage
+      MYSQL_USER: garage
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-garage_local}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-garage_root_local}
+    volumes:
+      - database:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql -ugarage -Dgarage -e 'SELECT 1'"]
+      interval: 3s
+      timeout: 4s
+      retries: 40
+  app:
+    image: g6r-car-app:local
+    build:
+      context: ..
+      dockerfile: devlops/Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${APP_BIND:-127.0.0.1}:${APP_PORT:-8080}:8080"
+    environment:
+      MYSQL_DSN: "garage:${MYSQL_PASSWORD:-garage_local}@tcp(db:3306)/garage?charset=utf8mb4"
+      GIN_MODE: release
+      APP_ENV: ${APP_ENV:-development}
+      WX_APP_ID: ${WX_APP_ID:-}
+      WX_APP_SECRET: ${WX_APP_SECRET:-}
+      WX_ENV_VERSION: ${WX_ENV_VERSION:-trial}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
+    volumes:
+      - photos:/app/runtime/uploads
+volumes:
+  database:
+  photos:
