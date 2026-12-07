@@ -2,55 +2,101 @@ package config
 
 import (
 	"errors"
+	"io"
+	"net"
+	"net/url"
 	"os"
 
+	driver "github.com/go-sql-driver/mysql"
 	"gopkg.in/yaml.v3"
 )
 
 type Config struct {
-	Listen        string
-	Uploads       string
-	Web           string
-	Environment   string
-	DemoLogin     bool   `yaml:"demo_login"`
-	DSN           string `yaml:"-"`
-	AppID         string `yaml:"-"`
-	Secret        string `yaml:"-"`
-	WXVersion     string `yaml:"-"`
-	AdminPassword string `yaml:"-"`
+	JWTSecret  string `yaml:"-"`
+	Listen     string `yaml:"listen"`
+	CORSOrigin string `yaml:"cors_origin"`
+	MySQL      MySQL  `yaml:"mysql"`
+	Redis      Redis  `yaml:"redis"`
+	Log        Log    `yaml:"slog"`
 }
 
-// Load 从 YAML 读取监听地址和文件目录，从环境变量读取数据库连接和微信凭据。
-// APP_ENV 可覆盖 YAML 中的环境；仅开发环境允许开启演示登录。
+type MySQL struct {
+	Address  string `yaml:"address"`
+	User     string `yaml:"user"`
+	Password string `yaml:"password"`
+	Database string `yaml:"database"`
+	GORM     GORM   `yaml:"gorm"`
+}
+
+type GORM struct {
+	TablePrefix string `yaml:"table_prefix"`
+}
+
+// DSN 使用驱动生成连接串，避免数据库名中的特殊字符改变连接参数。
+func (m MySQL) DSN() string {
+	c := driver.NewConfig()
+	c.Net, c.Addr, c.User, c.Passwd, c.DBName = "tcp", m.Address, m.User, m.Password, m.Database
+	c.Params = map[string]string{"charset": "utf8mb4"}
+	return c.FormatDSN()
+}
+
+type Redis struct {
+	Address  string `yaml:"address"`
+	User     string `yaml:"user"`
+	Password string `yaml:"password"`
+	DB       int    `yaml:"db"`
+}
+
+type Log struct {
+	Dir string `yaml:"dir"`
+}
+
+// Load 读取并校验一份独立的配置快照。错误消息避免回显 YAML 中的凭据。
 func Load(path string) (Config, error) {
-	var c Config
-	b, err := os.ReadFile(path)
+	c := Config{
+		Log: Log{Dir: "runtime/slog"},
+	}
+	f, err := os.Open(path)
 	if err != nil {
 		return c, err
 	}
-	if err = yaml.Unmarshal(b, &c); err != nil {
-		return c, err
+	defer f.Close()
+
+	// 解码 YAML 配置
+	d := yaml.NewDecoder(f)
+	// 禁止解码未知字段
+	d.KnownFields(true)
+	if err := d.Decode(&c); err != nil {
+		return c, errors.New("YAML 配置格式或字段有误")
 	}
-	if e := os.Getenv("APP_ENV"); e != "" {
-		c.Environment = e
+	if err := d.Decode(new(any)); err != io.EOF {
+		return c, errors.New("配置文件只允许一个 YAML 文档")
 	}
-	c.DemoLogin = c.Environment == "development" && c.DemoLogin
-	c.DSN = os.Getenv("MYSQL_DSN")
-	c.AppID = os.Getenv("WX_APP_ID")
-	c.Secret = os.Getenv("WX_APP_SECRET")
-	c.WXVersion = os.Getenv("WX_ENV_VERSION")
-	if c.WXVersion == "" {
-		c.WXVersion = "trial"
+	if c.Listen == "" || c.Log.Dir == "" || c.MySQL.User == "" || c.MySQL.Database == "" {
+		return c, errors.New("请配置 listen、slog.dir、mysql.user 和 mysql.database")
 	}
-	c.AdminPassword = os.Getenv("SEED_ADMIN_PASSWORD")
-	if c.Environment == "development" && c.AdminPassword == "" {
-		c.AdminPassword = "GarageDemo2026!"
+	if _, _, err := net.SplitHostPort(c.MySQL.Address); err != nil {
+		return c, errors.New("mysql.address 需要主机和端口")
 	}
-	if c.DSN == "" || c.Listen == "" || c.Uploads == "" {
-		return c, errors.New("请配置 MYSQL_DSN、listen 和 uploads")
+	if c.CORSOrigin != "" {
+		origin, err := url.Parse(c.CORSOrigin)
+		if err != nil || (origin.Scheme != "http" && origin.Scheme != "https") || origin.Host == "" || origin.Scheme+"://"+origin.Host != c.CORSOrigin {
+			return c, errors.New("cors_origin 需要完整的 HTTP 或 HTTPS 来源，例如 http://localhost:5173")
+		}
 	}
-	if c.Environment != "development" && (c.AppID == "" || c.Secret == "" || len(c.AdminPassword) < 12 || c.AdminPassword == "GarageDemo2026!") {
-		return c, errors.New("体验环境需要微信凭据和独立的 SEED_ADMIN_PASSWORD（至少 12 位）")
+	if c.Redis.Address == "" {
+		return c, errors.New("请配置 redis.address")
+	}
+	if _, _, err := net.SplitHostPort(c.Redis.Address); err != nil {
+		return c, errors.New("redis.address 需要主机和端口")
+	}
+	if c.Redis.DB < 0 {
+		return c, errors.New("redis.db 必须为非负整数")
+	}
+	// 只有显式提供共享密钥才装配受保护的基础接口。
+	c.JWTSecret = os.Getenv("G6R_JWT_SECRET")
+	if c.JWTSecret != "" && len(c.JWTSecret) < 32 {
+		return c, errors.New("G6R_JWT_SECRET 至少需要 32 字节")
 	}
 	return c, nil
 }

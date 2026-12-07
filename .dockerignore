@@ -5,3 +5,10 @@
 .idea
 runtime
 miniapp
+
+configs/*
+!configs/app.example.yaml
+
+_archive
+web
+assets

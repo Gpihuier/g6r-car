@@ -1,7 +1,7 @@
 FROM node:18.20.8 AS files
 WORKDIR /app
 COPY . .
-RUN mkdir -p runtime/uploads && chown -R 1000:1000 runtime
+RUN mkdir -p runtime/slog && chown -R 1000:1000 runtime
 
 FROM scratch
 WORKDIR /app

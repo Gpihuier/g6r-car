@@ -1,5 +1,16 @@
 listen: ":8080"
-uploads: runtime/uploads
-web: web/dist
-environment: development
-demo_login: true
+cors_origin: ""
+mysql:
+  address: "db:3306"
+  user: root
+  password: root
+  database: g6r-car
+  gorm:
+    table_prefix: "" # GORM 推导表名时添加的前缀，例如 car_ 会将 User 映射为 car_user
+redis:
+  address: "redis:6379"
+  user: ""
+  password: ""
+  db: 0
+slog:
+  dir: runtime/slog

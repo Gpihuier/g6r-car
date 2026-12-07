@@ -1,0 +1,4 @@
+p, authenticated, session.read
+p, authenticated, session.revoke
+p, operator, system.inspect
+g, operator, authenticated
